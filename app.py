@@ -19,90 +19,99 @@ if "active_history_idx" not in st.session_state:
 if "resolved_stock_names" not in st.session_state:
     st.session_state["resolved_stock_names"] = {}
 
-# 內建常見台股名稱字典作為可靠備援
+# 大幅擴充內建常見台股名稱字典作為即時可靠備援（含長榮、宏達電、福懋科及各產業龍頭）
 STATIC_TW_NAMES = {
-    "0050.TW": "元大台灣50",
-    "0056.TW": "元大高股息",
-    "00878.TW": "國泰永續高股息",
-    "00919.TW": "群益台灣精選高息",
-    "00929.TW": "復華台灣科技優息",
-    "2330.TW": "台積電",
-    "2317.TW": "鴻海",
-    "2454.TW": "聯發科",
-    "2881.TW": "富邦金",
-    "2882.TW": "國泰金",
-    "2891.TW": "中信金",
-    "2886.TW": "兆豐金",
-    "2884.TW": "玉山金",
-    "1216.TW": "統一",
-    "1301.TW": "台塑",
-    "1303.TW": "南亞",
-    "2002.TW": "中鋼",
-    "2308.TW": "台達電",
-    "3008.TW": "大立光",
-    "2382.TW": "廣達",
-    "3231.TW": "緯創",
+    # ETF
+    "0050.TW": "元大台灣50", "0056.TW": "元大高股息", "00878.TW": "國泰永續高股息",
+    "00919.TW": "群益台灣精選高息", "00929.TW": "復華台灣科技優息", "006208.TW": "富邦台50",
+    "00713.TW": "元大台灣高息低波", "00940.TW": "元大台灣價值高息", "00881.TW": "國泰台灣5G+",
+    # 半導體與科技
+    "2330.TW": "台積電", "2454.TW": "聯發科", "2317.TW": "鴻海", "2308.TW": "台達電",
+    "2303.TW": "聯電", "3711.TW": "日月光投控", "3008.TW": "大立光", "2382.TW": "廣達",
+    "3231.TW": "緯創", "6669.TW": "緯穎", "2357.TW": "華碩", "2353.TW": "宏碁",
+    "2498.TW": "宏達電", "8131.TW": "福懋科", "2379.TW": "瑞昱", "3034.TW": "聯詠",
+    "2327.TW": "國巨", "2344.TW": "華邦電", "2408.TW": "南亞科", "2377.TW": "微星",
+    "2376.TW": "技嘉", "2356.TW": "英業達", "4938.TW": "和碩", "2324.TW": "仁寶",
+    "2395.TW": "研華", "3037.TW": "欣興", "3045.TW": "台灣大", "4904.TW": "遠傳",
+    "2412.TW": "中華電",
+    # 金融保險
+    "2881.TW": "富邦金", "2882.TW": "國泰金", "2891.TW": "中信金", "2886.TW": "兆豐金",
+    "2884.TW": "玉山金", "2892.TW": "第一金", "5880.TW": "合庫金", "2880.TW": "華南金",
+    "2885.TW": "元大金", "2883.TW": "凱基金", "2890.TW": "永豐金", "2887.TW": "台新金",
+    "2801.TW": "彰銀", "5876.TW": "上海商銀", "2812.TW": "台中銀",
+    # 航運與運輸
+    "2603.TW": "長榮", "2609.TW": "陽明", "2615.TW": "萬海", "2618.TW": "長榮航",
+    "2610.TW": "華航", "2633.TW": "台灣高鐵",
+    # 民生食品與零售
+    "1216.TW": "統一", "2912.TW": "統一超", "1210.TW": "大成", "1215.TW": "卜蜂",
+    "1227.TW": "佳格", "1229.TW": "聯華", "1231.TW": "聯華食", "9910.TW": "豐泰",
+    "9904.TW": "寶成", "9914.TW": "美利達", "9921.TW": "巨大",
+    # 傳產與原物料
+    "1301.TW": "台塑", "1303.TW": "南亞", "1326.TW": "台化", "6505.TW": "台塑化",
+    "2002.TW": "中鋼", "1101.TW": "台泥", "1102.TW": "亞泥", "1402.TW": "遠東新",
+    "1434.TW": "福懋", "1605.TW": "華新", "2207.TW": "和泰車", "2105.TW": "正新",
 }
 
-# 普通懶人版：類別與預設代表股
-CATEGORY_PRESETS = {
-    "大盤市值型 (0050 元大台灣50)": {"code": "0050", "name": "元大台灣50"},
-    "高股息／收益型 (0056 元大高股息)": {"code": "0056", "name": "元大高股息"},
-    "高股息／收益型 (00878 國泰永續高股息)": {"code": "00878", "name": "國泰永續高股息"},
-    "半導體與科技股 (2330 台積電)": {"code": "2330", "name": "台積電"},
-    "半導體與科技股 (2454 聯發科)": {"code": "2454", "name": "聯發科"},
-    "半導體與科技股 (2308 台達電)": {"code": "2308", "name": "台達電"},
-    "金融保險股 (2891 中信金)": {"code": "2891", "name": "中信金"},
-    "金融保險股 (2882 國泰金)": {"code": "2882", "name": "國泰金"},
-    "金融保險股 (2881 富邦金)": {"code": "2881", "name": "富邦金"},
-    "民生與食品股 (1216 統一)": {"code": "1216", "name": "統一"},
-    "傳產與原物料股 (1301 台塑)": {"code": "1301", "name": "台塑"},
-    "傳產與原物料股 (2002 中鋼)": {"code": "2002", "name": "中鋼"},
+# 普通懶人版：類別候選池（無預設代表股，按下回測時依選定期間累積報酬率自動挑出收益最佳者）
+CATEGORY_POOLS = {
+    "大盤市值型": ["0050", "006208"],
+    "高股息／收益型": ["0056", "00878", "00713", "00919"],
+    "半導體與科技股": ["2330", "2454", "2308", "2382", "3008", "2303", "2498", "8131"],
+    "金融保險股": ["2891", "2882", "2881", "2886", "2884", "2892"],
+    "航運與運輸股": ["2603", "2609", "2615", "2618", "2610"],
+    "民生與食品股": ["1216", "2912", "1210", "1215", "1227"],
+    "傳產與原物料股": ["1301", "1303", "2002", "1101", "1434"],
 }
 
-# 超級懶人版：風險屬性自動配置
-RISK_PRESETS = {
+# 超級懶人版：依風險屬性設定權重模板與候選池，按下回測時自動挑出「各池在該期間收益最佳」的股票
+RISK_CONFIGS = {
     "保守型": {
-        "desc": "偏重防禦與大盤／金融／民生：0050 (50%, 核心 ±5%) ＋ 2891 中信金 (30%) ＋ 1216 統一 (20%)",
-        "stocks": [
-            {"code": "0050", "weight": 50.0, "core": True},
-            {"code": "2891", "weight": 30.0, "core": False},
-            {"code": "1216", "weight": 20.0, "core": False},
+        "desc": "偏重防禦與大盤／金融／民生：大盤市值型 (50%, 核心 ±5%) ＋ 金融保險股 (30%) ＋ 民生與食品股 (20%)，各類別自動挑選期間收益最佳標的。",
+        "slots": [
+            {"category": "大盤市值型", "weight": 50.0, "core": True},
+            {"category": "金融保險股", "weight": 30.0, "core": False},
+            {"category": "民生與食品股", "weight": 20.0, "core": False},
         ],
     },
     "穩健型": {
-        "desc": "核心衛星平衡配置：0050 (60%, 核心 ±5%) ＋ 2891 中信金 (20%) ＋ 1216 統一 (20%)",
-        "stocks": [
-            {"code": "0050", "weight": 60.0, "core": True},
-            {"code": "2891", "weight": 20.0, "core": False},
-            {"code": "1216", "weight": 20.0, "core": False},
+        "desc": "核心衛星平衡配置：大盤市值型 (60%, 核心 ±5%) ＋ 金融保險股 (20%) ＋ 半導體與科技股 (20%)，各類別自動挑選期間收益最佳標的。",
+        "slots": [
+            {"category": "大盤市值型", "weight": 60.0, "core": True},
+            {"category": "金融保險股", "weight": 20.0, "core": False},
+            {"category": "半導體與科技股", "weight": 20.0, "core": False},
         ],
     },
     "積極型": {
-        "desc": "提高成長與科技曝險：0050 (40%, 核心 ±5%) ＋ 2330 台積電 (35%) ＋ 2454 聯發科 (25%)",
-        "stocks": [
-            {"code": "0050", "weight": 40.0, "core": True},
-            {"code": "2330", "weight": 35.0, "core": False},
-            {"code": "2454", "weight": 25.0, "core": False},
+        "desc": "提高成長與輪動動能曝險：半導體與科技股 (40%, 核心 ±5%) ＋ 航運與運輸股 (30%) ＋ 大盤市值型 (30%)，各類別自動挑選期間收益最佳標的。",
+        "slots": [
+            {"category": "半導體與科技股", "weight": 40.0, "core": True},
+            {"category": "航運與運輸股", "weight": 30.0, "core": False},
+            {"category": "大盤市值型", "weight": 30.0, "core": False},
         ],
     },
 }
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def lookup_stock_name(ticker):
-    """查詢股票名稱，優先從備援字典取，若沒有則從 yfinance 網路抓取。"""
+    """查詢股票名稱：優先從內建台股中文名稱字典取得，其次嘗試 yfinance，若為上櫃則試 .TWO。"""
     if ticker in STATIC_TW_NAMES:
         return STATIC_TW_NAMES[ticker]
-    try:
-        t = yf.Ticker(ticker)
-        info = t.info
-        if isinstance(info, dict):
-            for key in ("shortName", "longName", "displayName"):
-                val = info.get(key)
-                if isinstance(val, str) and val.strip():
-                    return val.strip()
-    except Exception:
-        pass
+    base_code = ticker.replace(".TW", "").replace(".TWO", "")
+    for suffix in (".TW", ".TWO"):
+        cand = f"{base_code}{suffix}"
+        if cand in STATIC_TW_NAMES:
+            return STATIC_TW_NAMES[cand]
+    for cand in (ticker, f"{base_code}.TWO"):
+        try:
+            t = yf.Ticker(cand)
+            info = t.info
+            if isinstance(info, dict):
+                for key in ("shortName", "longName", "displayName"):
+                    val = info.get(key)
+                    if isinstance(val, str) and val.strip():
+                        return val.strip()
+        except Exception:
+            pass
     return ""
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -117,6 +126,39 @@ def get_ticker_frame(raw, ticker):
         if ticker in raw.columns.get_level_values(0): return raw[ticker].copy()
         if ticker in raw.columns.get_level_values(1): return raw.xs(ticker, axis=1, level=1).copy()
     raise ValueError(f"下載結果未包含代號 {ticker} 或欄位格式不完整")
+
+def select_best_from_category(category_name, start_dt, end_dt, exclude_codes=None):
+    """下載該類別候選池歷史行情，依選定期間累積報酬率挑出收益最佳的標的。"""
+    exclude_codes = set(exclude_codes or [])
+    pool = [c for c in CATEGORY_PRESOLS[category_name] if c not in exclude_codes] if False else [c for c in CATEGORY_POOLS[category_name] if c not in exclude_codes]
+    if not pool:
+        pool = list(CATEGORY_POOLS[category_name])
+    tickers = [f"{c}.TW" for c in pool]
+    raw = download_data(start_dt.isoformat(), end_dt.isoformat(), tuple(tickers))
+    best_code = None
+    best_ret = -np.inf
+    ranking_notes = []
+    for c in pool:
+        tk = f"{c}.TW"
+        try:
+            frame = get_ticker_frame(raw, tk)
+            frame.index = pd.to_datetime(frame.index)
+            if frame.index.tz is not None:
+                frame.index = frame.index.tz_localize(None)
+            frame = frame.loc[(frame.index.date >= start_dt) & (frame.index.date <= end_dt)].sort_index()
+            closes = pd.to_numeric(frame["Close"], errors="coerce").dropna()
+            if len(closes) >= 2 and float(closes.iloc[0]) > 0:
+                ret = float(closes.iloc[-1]) / float(closes.iloc[0]) - 1.0
+                ranking_notes.append((c, ret))
+                if ret > best_ret:
+                    best_ret = ret
+                    best_code = c
+        except Exception:
+            continue
+    if best_code is None:
+        best_code = pool[0]
+    ranking_notes.sort(key=lambda x: x[1], reverse=True)
+    return best_code, best_ret, ranking_notes
 
 def buy_qty(cash, price, name, budget=None):
     budget = cash if budget is None else min(cash, budget)
@@ -143,10 +185,7 @@ def run_benchmark_0050(opens_0050, closes_0050, capital):
         "交易說明": "全數資金買進 0050 持有至期末"
     }]
     
-    assets = []
-    for c in closes_0050:
-        assets.append(cash + qty * float(c))
-        
+    assets = [cash + qty * float(c) for c in closes_0050]
     asset_series = pd.Series(assets, index=closes_0050.index, name="100% 0050 基準大盤")
     shares = {"0050.TW": qty}
     return asset_series, shares, cash, fee, pd.DataFrame(trades)
@@ -160,7 +199,6 @@ def run_backtest(opens, closes, capital, strategy, target_weights, is_core_dict,
     total_fees = 0.0
     trades = []
     
-    # 期初依據自訂目標比例建倉
     for n in names:
         qty = buy_qty(cash, float(first_open[n]), n, float(capital)*target_weights[n])
         if qty:
@@ -221,7 +259,6 @@ def run_backtest(opens, closes, capital, strategy, target_weights, is_core_dict,
                             trades.append({"日期":dt.date().isoformat(),"策略":strategy,"動作":"買進（獲利再投入）","股票":target_name,"股數":q,"成交價":p,"手續費":f,"證交稅":0.0,"交易說明":f"以已實現淨獲利再投入；配置比例 {weight:.0%}"})
                 pending_rebalance=False
 
-        # 每日收盤產生訊號
         close_row=closes.iloc[i]
         if strategy in ("A1-Q","A1-H") and i < len(closes)-1:
             period=(dt.year, dt.quarter) if strategy=="A1-Q" else (dt.year, 1 if dt.month<=6 else 2)
@@ -268,7 +305,7 @@ with st.sidebar:
     st.header("回測設定")
     mode = st.radio(
         "選擇配置模式",
-        ["自訂模式（輸入代號）", "普通懶人（選類別）", "超級懶人（風險型）"],
+        ["自訂模式（輸入代號）", "普通懶人（選類別・自動挑最佳）", "超級懶人（風險型・自動挑最佳）"],
         index=0
     )
     start = st.date_input("開始日期", value=date(2018, 1, 1))
@@ -278,6 +315,9 @@ with st.sidebar:
     st.markdown("**股票與配置設定**")
 
     mode_tag = ""
+    selected_categories = []
+    stock1 = stock2 = stock3 = None
+
     if mode == "自訂模式（輸入代號）":
         col_s1, col_w1 = st.columns([2, 1])
         with col_s1:
@@ -302,43 +342,38 @@ with st.sidebar:
             weight3 = st.number_input("權重 (%)", min_value=0.0, max_value=100.0, value=15.0, step=5.0, key="w3")
         is_core3 = st.checkbox("設為基準核心股（±5%觸發再平衡）", value=False, key="c3")
 
-    elif mode == "普通懶人（選類別）":
-        st.caption("選擇三個類別代表股，再自行調整投資比例。")
-        cat_keys = list(CATEGORY_PRESETS.keys())
+    elif mode == "普通懶人（選類別・自動挑最佳）":
+        st.caption("只選類別與權重，無預設代表股！按下開始回測後，系統會自動偵測各類別在該期間收益最佳的股票。")
+        cat_keys = list(CATEGORY_POOLS.keys())
 
         cat1 = st.selectbox("標的一類別", cat_keys, index=0, key="cat1")
-        stock1 = CATEGORY_PRESETS[cat1]["code"]
-        weight1 = st.number_input("標的一權重 (%)", min_value=0.0, max_value=100.0, value=60.0, step=5.0, key="lw1")
+        weight1 = st.number_input("標的一權重 (%)", min_value=0.0, max_value=100.0, value=50.0, step=5.0, key="lw1")
         is_core1 = st.checkbox("設為基準核心股（±5%觸發再平衡）", value=True, key="lc1")
 
         st.markdown("---")
-        cat2 = st.selectbox("標的二類別", cat_keys, index=6, key="cat2")
-        stock2 = CATEGORY_PRESETS[cat2]["code"]
-        weight2 = st.number_input("標的二權重 (%)", min_value=0.0, max_value=100.0, value=20.0, step=5.0, key="lw2")
+        cat2 = st.selectbox("標的二類別", cat_keys, index=2, key="cat2")
+        weight2 = st.number_input("標的二權重 (%)", min_value=0.0, max_value=100.0, value=30.0, step=5.0, key="lw2")
         is_core2 = st.checkbox("設為基準核心股（±5%觸發再平衡）", value=False, key="lc2")
 
         st.markdown("---")
-        cat3 = st.selectbox("標的三類別", cat_keys, index=9, key="cat3")
-        stock3 = CATEGORY_PRESETS[cat3]["code"]
+        cat3 = st.selectbox("標的三類別", cat_keys, index=3, key="cat3")
         weight3 = st.number_input("標的三權重 (%)", min_value=0.0, max_value=100.0, value=20.0, step=5.0, key="lw3")
         is_core3 = st.checkbox("設為基準核心股（±5%觸發再平衡）", value=False, key="lc3")
-        mode_tag = "類別懶人"
+        selected_categories = [cat1, cat2, cat3]
+        mode_tag = "類別自動優選"
 
     else:
-        st.caption("只要選擇風險屬性，系統自動配置三檔代表股與比例。")
-        risk_choice = st.radio("選擇投資屬性", list(RISK_PRESETS.keys()), index=1)
-        preset = RISK_PRESETS[risk_choice]
-        st.info(preset["desc"])
-        stock1, weight1, is_core1 = preset["stocks"][0]["code"], preset["stocks"][0]["weight"], preset["stocks"][0]["core"]
-        stock2, weight2, is_core2 = preset["stocks"][1]["code"], preset["stocks"][1]["weight"], preset["stocks"][1]["core"]
-        stock3, weight3, is_core3 = preset["stocks"][2]["code"], preset["stocks"][2]["weight"], preset["stocks"][2]["core"]
-        mode_tag = risk_choice
+        st.caption("選擇風險屬性後，按下開始回測，系統會從對應類別候選池自動挑出期間收益最佳的股票！")
+        risk_choice = st.radio("選擇投資屬性", list(RISK_CONFIGS.keys()), index=1)
+        rc = RISK_CONFIGS[risk_choice]
+        st.info(rc["desc"])
+        selected_categories = [s["category"] for s in rc["slots"]]
+        weight1, weight2, weight3 = rc["slots"][0]["weight"], rc["slots"][1]["weight"], rc["slots"][2]["weight"]
+        is_core1, is_core2, is_core3 = rc["slots"][0]["core"], rc["slots"][1]["core"], rc["slots"][2]["core"]
+        mode_tag = f"{risk_choice}自動優選"
 
     st.caption("手續費採單邊 0.1425%，未設定券商折扣。賣出稅率 ETF 0.1%、個股 0.3%。")
 
-    # ==========================================
-    # 歷史回測組合按鈕區塊
-    # ==========================================
     st.markdown("---")
     st.markdown("### 📂 已儲存的回測組合")
     history_list = st.session_state["backtest_history"]
@@ -364,19 +399,20 @@ with st.sidebar:
 
 # 驗證左側輸入基本條件
 total_w = weight1 + weight2 + weight3
-stocks_input = [stock1, stock2, stock3]
 input_valid = True
 
 if abs(total_w - 100.0) > 0.01:
     st.sidebar.error(f"目前權重總和為 {total_w:.1f}%，請調整至合計 100%。")
     input_valid = False
-elif not all(s.isdigit() for s in stocks_input):
-    st.sidebar.error("所有股票代號請輸入數字，例如 0050、2330、2891。")
-    input_valid = False
-elif len(set(stocks_input)) < 3:
-    st.sidebar.error("三支股票代號不能重複。")
-    input_valid = False
-elif start >= end:
+elif mode == "自訂模式（輸入代號）":
+    stocks_input = [stock1, stock2, stock3]
+    if not all(s.isdigit() for s in stocks_input):
+        st.sidebar.error("所有股票代號請輸入數字，例如 0050、2330、2891。")
+        input_valid = False
+    elif len(set(stocks_input)) < 3:
+        st.sidebar.error("三支股票代號不能重複。")
+        input_valid = False
+if start >= end:
     st.error("開始日期必須早於結束日期。")
     input_valid = False
 
@@ -391,10 +427,11 @@ with st.expander("策略規則與假設", expanded=False):
     - **B2**：觸發與賣出規則同 B1；正的已實現淨獲利平均投入另外兩支自選股，賣出本金留作現金。
 
     B1／B2 在收盤價回落至成本的 110% 以下後，才重新開放下一次觸發。所有交易以整股計算，訊號在收盤後判定、下一交易日開盤執行。
+    *註：普通懶人與超級懶人模式採用歷史區間累積報酬率篩選候選池最佳標的（事後績效回測示範，存在前視偏誤 Look-ahead Bias，僅供研究教學比較，不代表未來收益）。*
     """)
 
 st.markdown("### 執行策略比較")
-st.caption("可在左側切換「自訂模式」、「普通懶人（選類別）」或「超級懶人（風險型）」；按下回測後自動保存為組合紀錄並顯示完整股票名稱。")
+st.caption("可在左側切換「自訂模式」、「普通懶人（選類別・自動挑最佳）」或「超級懶人（風險型・自動挑最佳）」；按下回測後自動保存為組合紀錄並顯示完整股票名稱。")
 
 all_strategy_options = ["100% 0050 基準大盤", "買進持有", "A1-Q", "A1-H", "A2", "B1", "B2"]
 chosen = st.multiselect("選擇要比較的策略", all_strategy_options, default=all_strategy_options)
@@ -404,6 +441,18 @@ if st.button("🔎 載入歷史資料並執行回測（新增組合紀錄）", t
         st.warning("請至少選擇一種策略。")
     else:
         try:
+            selection_logs = []
+            if mode in ("普通懶人（選類別・自動挑最佳）", "超級懶人（風險型・自動挑最佳）"):
+                with st.spinner("正在掃描各類別候選池，自動偵測選定期間收益最佳的股票…"):
+                    picked_codes = []
+                    for i, cat in enumerate(selected_categories):
+                        best_c, best_r, ranking = select_best_from_category(cat, start, end, exclude_codes=picked_codes)
+                        picked_codes.append(best_c)
+                        best_name = lookup_stock_name(f"{best_c}.TW") or best_c
+                        top3_str = "、".join([f"{code} ({lookup_stock_name(f'{code}.TW') or code}: {r:.1%})" for code, r in ranking[:3]])
+                        selection_logs.append(f"標的{i+1}【{cat}】→ 選出 **{best_c} {best_name}**（期間累積報酬 {best_r:.1%}）｜候選前3：{top3_str}")
+                    stock1, stock2, stock3 = picked_codes[0], picked_codes[1], picked_codes[2]
+
             user_tickers = [f"{stock1}.TW", f"{stock2}.TW", f"{stock3}.TW"]
             all_tickers_to_download = list(set(user_tickers + ["0050.TW"]))
 
@@ -559,6 +608,7 @@ if st.button("🔎 載入歷史資料並執行回測（新增組合紀錄）", t
             record_bundle = {
                 "label": combo_label,
                 "mode": mode,
+                "selection_logs": selection_logs,
                 "stock_names_summary": f"{label1} ({weight1:.0f}%)、{label2} ({weight2:.0f}%)、{label3} ({weight3:.0f}%)",
                 "start": start.isoformat(),
                 "end": end.isoformat(),
@@ -593,6 +643,10 @@ if active_idx is not None and 0 <= active_idx < len(history_list):
     st.markdown("---")
     st.header(f"📊 目前檢視：{data['label']}")
     st.success(f"📌 本次配置股票：**{data['stock_names_summary']}**")
+    if data.get("selection_logs"):
+        with st.expander("🏆 系統自動挑選依據（期間收益最高）", expanded=True):
+            for line in data["selection_logs"]:
+                st.markdown(f"- {line}")
     st.caption(f"模式：{data['mode']} ｜ 回測區間：{data['start']} 至 {data['end']} ｜ 初始資金：NT$ {data['capital']:,.0f} ｜ 共同有效交易日：{data['trading_days']} 天")
 
     st.subheader("資料檢查結果")
